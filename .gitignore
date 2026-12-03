@@ -1,0 +1,10 @@
+# Build artifacts
+/node_modules
+/dist
+/src-tauri/target
+
+# Environment & OS
+.env
+.env.*
+.DS_Store
+*.swp

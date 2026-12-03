@@ -1,0 +1,17 @@
+[package]
+name = "aperture-engine"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "aperture_engine"
+path = "mod.rs"
+
+[dependencies]
+wgpu = "24"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "tiff"] }
+serde = { version = "1", features = ["derive"] }
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+thiserror = "2"
+log = "0.4"
