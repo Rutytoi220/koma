@@ -90,7 +90,7 @@ struct LoadedGpuImage {
     bind_group: wgpu::BindGroup,
 }
 
-pub struct ApertureEngine {
+pub struct KomaEngine {
     device: wgpu::Device,
     queue: wgpu::Queue,
     surface_state: Option<SurfaceState>,
@@ -114,7 +114,7 @@ pub struct ApertureEngine {
     loaded: Option<LoadedGpuImage>,
 }
 
-impl ApertureEngine {
+impl KomaEngine {
     /// Initialize a headless `wgpu` engine (no window surface). Useful for tests and batch export.
     pub fn new_headless() -> Result<Self, EngineError> {
         let instance = Self::create_instance();
@@ -146,7 +146,7 @@ impl ApertureEngine {
     ///
     /// # Safety
     /// The caller must ensure the underlying display/window handles remain valid for the lifetime
-    /// of the `ApertureEngine`.
+    /// of the `KomaEngine`.
     pub unsafe fn new_with_raw_surface(
         target: wgpu::SurfaceTargetUnsafe,
         width: u32,
@@ -191,7 +191,7 @@ impl ApertureEngine {
     ) -> Result<Self, EngineError> {
         let (device, queue) = pollster::block_on(adapter.request_device(
             &wgpu::DeviceDescriptor {
-                label: Some("Aperture GPU Device"),
+                label: Some("Koma GPU Device"),
                 required_features: wgpu::Features::empty(),
                 required_limits: wgpu::Limits::default(),
                 memory_hints: wgpu::MemoryHints::Performance,
@@ -201,17 +201,17 @@ impl ApertureEngine {
         .map_err(|e| EngineError::DeviceRequest(e.to_string()))?;
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Aperture Color Pipeline Shader"),
+            label: Some("Koma Color Pipeline Shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
         });
 
         let hist_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Aperture Histogram Compute Shader"),
+            label: Some("Koma Histogram Compute Shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("histogram.wgsl").into()),
         });
 
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Aperture Image BindGroupLayout"),
+            label: Some("Koma Image BindGroupLayout"),
             entries: &[
                 wgpu::BindGroupLayoutEntry {
                     binding: 0,
@@ -243,7 +243,7 @@ impl ApertureEngine {
         });
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Aperture Render Pipeline Layout"),
+            label: Some("Koma Render Pipeline Layout"),
             bind_group_layouts: &[&bind_group_layout],
             push_constant_ranges: &[],
         });
@@ -304,7 +304,7 @@ impl ApertureEngine {
         }
 
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("Aperture Linear Sampler"),
+            label: Some("Koma Linear Sampler"),
             address_mode_u: wgpu::AddressMode::ClampToEdge,
             address_mode_v: wgpu::AddressMode::ClampToEdge,
             address_mode_w: wgpu::AddressMode::ClampToEdge,
@@ -324,7 +324,7 @@ impl ApertureEngine {
             false,
         );
         let uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("Aperture Uniform Buffer"),
+            label: Some("Koma Uniform Buffer"),
             size: std::mem::size_of::<ShaderUniforms>() as u64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
@@ -333,7 +333,7 @@ impl ApertureEngine {
 
         // Histogram offscreen 256x256 render target + compute pipeline
         let hist_render_tex = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("Aperture Histogram Target"),
+            label: Some("Koma Histogram Target"),
             size: wgpu::Extent3d {
                 width: HISTOGRAM_SIZE,
                 height: HISTOGRAM_SIZE,
@@ -350,7 +350,7 @@ impl ApertureEngine {
 
         let hist_buf_size = (1024 * std::mem::size_of::<u32>()) as u64;
         let hist_storage_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("Aperture Histogram Storage Buffer"),
+            label: Some("Koma Histogram Storage Buffer"),
             size: hist_buf_size,
             usage: wgpu::BufferUsages::STORAGE
                 | wgpu::BufferUsages::COPY_SRC
@@ -358,14 +358,14 @@ impl ApertureEngine {
             mapped_at_creation: false,
         });
         let hist_staging_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("Aperture Histogram Staging Buffer"),
+            label: Some("Koma Histogram Staging Buffer"),
             size: hist_buf_size,
             usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
 
         let hist_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Aperture Histogram BGL"),
+            label: Some("Koma Histogram BGL"),
             entries: &[
                 wgpu::BindGroupLayoutEntry {
                     binding: 0,
@@ -391,7 +391,7 @@ impl ApertureEngine {
         });
 
         let hist_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Aperture Histogram BindGroup"),
+            label: Some("Koma Histogram BindGroup"),
             layout: &hist_bgl,
             entries: &[
                 wgpu::BindGroupEntry {
@@ -406,14 +406,14 @@ impl ApertureEngine {
         });
 
         let hist_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Aperture Histogram Pipeline Layout"),
+            label: Some("Koma Histogram Pipeline Layout"),
             bind_group_layouts: &[&hist_bgl],
             push_constant_ranges: &[],
         });
 
         let hist_compute_pipeline =
             device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                label: Some("Aperture Histogram Compute Pipeline"),
+                label: Some("Koma Histogram Compute Pipeline"),
                 layout: Some(&hist_pl),
                 module: &hist_shader,
                 entry_point: Some("cs_main"),
@@ -447,7 +447,7 @@ impl ApertureEngine {
         format: wgpu::TextureFormat,
     ) -> wgpu::RenderPipeline {
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("Aperture Render Pipeline"),
+            label: Some("Koma Render Pipeline"),
             layout: Some(layout),
             vertex: wgpu::VertexState {
                 module: shader,
@@ -497,7 +497,7 @@ impl ApertureEngine {
         let height = loaded.metadata.height;
 
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("Aperture Source Rgba16Float Texture"),
+            label: Some("Koma Source Rgba16Float Texture"),
             size: wgpu::Extent3d {
                 width,
                 height,
@@ -533,7 +533,7 @@ impl ApertureEngine {
 
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Aperture Source BindGroup"),
+            label: Some("Koma Source BindGroup"),
             layout: &self.bind_group_layout,
             entries: &[
                 wgpu::BindGroupEntry {
@@ -616,12 +616,12 @@ impl ApertureEngine {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("Aperture Surface Render Encoder"),
+                label: Some("Koma Surface Render Encoder"),
             });
 
         {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("Aperture Surface Render Pass"),
+                label: Some("Koma Surface Render Pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view: &view,
                     resolve_target: None,
@@ -726,13 +726,13 @@ impl ApertureEngine {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("Aperture Histogram Encoder"),
+                label: Some("Koma Histogram Encoder"),
             });
 
         // 1. Render downsampled 256x256 edited image
         {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("Aperture Histogram Render Pass"),
+                label: Some("Koma Histogram Render Pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view: &self.hist_render_view,
                     resolve_target: None,
@@ -753,7 +753,7 @@ impl ApertureEngine {
         // 2. Dispatch compute shader (256 / 16 = 16 workgroups per axis)
         {
             let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
-                label: Some("Aperture Histogram Compute Pass"),
+                label: Some("Koma Histogram Compute Pass"),
                 timestamp_writes: None,
             });
             cpass.set_pipeline(&self.hist_compute_pipeline);
@@ -835,7 +835,7 @@ impl ApertureEngine {
             .write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
 
         let target_tex = self.device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("Aperture Full-Res Export Target"),
+            label: Some("Koma Full-Res Export Target"),
             size: wgpu::Extent3d {
                 width,
                 height,
@@ -855,7 +855,7 @@ impl ApertureEngine {
         let padded_bytes_per_row = unpadded_bytes_per_row.div_ceil(align) * align;
 
         let staging_buf = self.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("Aperture Export Staging Buffer"),
+            label: Some("Koma Export Staging Buffer"),
             size: (padded_bytes_per_row * height) as u64,
             usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
@@ -864,12 +864,12 @@ impl ApertureEngine {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("Aperture Full-Res Export Encoder"),
+                label: Some("Koma Full-Res Export Encoder"),
             });
 
         {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("Aperture Full-Res Export Pass"),
+                label: Some("Koma Full-Res Export Pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view: &target_view,
                     resolve_target: None,

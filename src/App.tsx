@@ -449,7 +449,7 @@ export function App() {
               A
             </div>
             <span className="text-xs font-semibold tracking-wide text-zinc-100">
-              Aperture
+              Koma
             </span>
           </div>
 

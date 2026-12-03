@@ -5,7 +5,7 @@ pub mod types;
 
 pub use color::EngineError;
 pub use document::DocumentState;
-pub use renderer::ApertureEngine;
+pub use renderer::KomaEngine;
 pub use types::*;
 
 #[cfg(test)]
@@ -16,12 +16,12 @@ mod tests {
 
     #[test]
     fn headless_wgpu_shader_histogram_and_full_res_export() {
-        let mut engine = ApertureEngine::new_headless().expect("Headless wgpu engine init failed");
+        let mut engine = KomaEngine::new_headless().expect("Headless wgpu engine init failed");
 
         let tmp = std::env::temp_dir();
-        let src_path = tmp.join("aperture_test_input.png");
-        let out_png = tmp.join("aperture_test_output.png");
-        let out_jpg = tmp.join("aperture_test_output.jpg");
+        let src_path = tmp.join("koma_test_input.png");
+        let out_png = tmp.join("koma_test_output.png");
+        let out_jpg = tmp.join("koma_test_output.jpg");
 
         // Create a 128x96 gradient test image
         let width = 128u32;

@@ -15,5 +15,5 @@ fn main() {
             }
         }
     }
-    aperture_lib::run()
+    koma_lib::run()
 }

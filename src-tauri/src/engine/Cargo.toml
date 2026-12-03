@@ -1,10 +1,10 @@
 [package]
-name = "aperture-engine"
+name = "koma-engine"
 version = "0.1.0"
 edition = "2021"
 
 [lib]
-name = "aperture_engine"
+name = "koma_engine"
 path = "mod.rs"
 
 [dependencies]

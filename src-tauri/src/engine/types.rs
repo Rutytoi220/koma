@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// All non-destructive adjustment parameters for Aperture.
+/// All non-destructive adjustment parameters for Koma.
 /// Every parameter defaults to `0.0` (neutral / original image),
 /// except `vignette_radius` which defaults to `50.0`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

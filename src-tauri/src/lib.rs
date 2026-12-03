@@ -1,4 +1,4 @@
-pub use aperture_engine as engine;
+pub use koma_engine as engine;
 
 #[cfg(target_os = "linux")]
 mod wayland_subsurface;
@@ -8,7 +8,7 @@ use std::ptr::NonNull;
 use std::sync::{Arc, Mutex};
 
 use engine::{
-    AdjustmentGroup, Adjustments, ApertureEngine, DocumentState, ExportOptions, HistogramData,
+    AdjustmentGroup, Adjustments, KomaEngine, DocumentState, ExportOptions, HistogramData,
     HistoryState, ImageMetadata, ViewTransform, ViewportBounds,
 };
 use raw_window_handle::{
@@ -18,7 +18,7 @@ use serde::Serialize;
 use tauri::{Manager, State, WindowEvent};
 
 struct InnerState {
-    engine: ApertureEngine,
+    engine: KomaEngine,
     document: DocumentState,
     viewport: ViewportBounds,
     transform: ViewTransform,
@@ -226,7 +226,7 @@ pub fn run() {
                                     ),
                                 };
                                 let eng = match unsafe {
-                                    ApertureEngine::new_with_raw_surface(
+                                    KomaEngine::new_with_raw_surface(
                                         raw_target,
                                         (size.width as f32 - 320.0 * scale).max(1.0) as u32,
                                         (size.height as f32 - 48.0 * scale).max(1.0) as u32,
@@ -236,7 +236,7 @@ pub fn run() {
                                     Ok(e) => e,
                                     Err(err) => {
                                         log::error!("Failed to create wgpu subsurface ({err}); falling back to headless");
-                                        ApertureEngine::new_headless()?
+                                        KomaEngine::new_headless()?
                                     }
                                 };
                                 sub.set_position(0, 48);
@@ -244,12 +244,12 @@ pub fn run() {
                             }
                             Err(err) => {
                                 log::error!("Wayland subsurface creation failed ({err}); falling back to headless");
-                                (ApertureEngine::new_headless()?, None)
+                                (KomaEngine::new_headless()?, None)
                             }
                         }
                     }
                     _ => {
-                        let eng = match ApertureEngine::new_with_surface(
+                        let eng = match KomaEngine::new_with_surface(
                             wgpu::SurfaceTarget::from(window.clone()),
                             size.width,
                             size.height,
@@ -257,7 +257,7 @@ pub fn run() {
                             Ok(e) => e,
                             Err(err) => {
                                 log::error!("Failed to create wgpu surface ({err}); falling back to headless");
-                                ApertureEngine::new_headless()?
+                                KomaEngine::new_headless()?
                             }
                         };
                         (eng, None)
@@ -266,7 +266,7 @@ pub fn run() {
             };
 
             #[cfg(not(target_os = "linux"))]
-            let engine = match ApertureEngine::new_with_surface(
+            let engine = match KomaEngine::new_with_surface(
                 wgpu::SurfaceTarget::from(window.clone()),
                 size.width,
                 size.height,
@@ -274,7 +274,7 @@ pub fn run() {
                 Ok(e) => e,
                 Err(err) => {
                     log::error!("Failed to create wgpu surface ({err}); falling back to headless");
-                    ApertureEngine::new_headless()?
+                    KomaEngine::new_headless()?
                 }
             };
 
@@ -330,5 +330,5 @@ pub fn run() {
             export_image,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Aperture");
+        .expect("error while running Koma");
 }
